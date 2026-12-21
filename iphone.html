@@ -1087,7 +1087,7 @@ normalizeInventoryActive();
 cases.forEach(function(c){
   if(!c.payments)c.payments=[]; if(!c.visits)c.visits=[]; if(!c.ceph)c.ceph={};
   if(c.clinic===undefined)c.clinic=''; if(c.opg===undefined)c.opg=''; if(c.peri===undefined)c.peri='';
-  if(c.age===undefined)c.age=''; if(c.gender===undefined)c.gender='';
+  if(c.age===undefined)c.age=''; if(!c.age&&c.dob){var _b=new Date(c.dob),_t=new Date();if(!isNaN(_b)){var _a=_t.getFullYear()-_b.getFullYear();if(_t.getMonth()<_b.getMonth()||(_t.getMonth()===_b.getMonth()&&_t.getDate()<_b.getDate()))_a--;if(_a>=0)c.age=String(_a);}} if(c.gender===undefined)c.gender='';
   if(c.referral===undefined)c.referral=''; if(c.alerts===undefined)c.alerts='';
   if(!c.plan)c.plan={}; if(!c.retainer)c.retainer={}; if(!c.emergencies)c.emergencies=[]; if(!c.diag)c.diag={}; if(!c.bonding)c.bonding={date:'',upper:[],lower:[],failures:[]}; if(!c.bonding.failures)c.bonding.failures=[]; if(!Array.isArray(c.appliances))c.appliances=[];
 });
@@ -2061,7 +2061,7 @@ function applyImported(data){
   cases.forEach(function(c){
     if(!c.payments)c.payments=[];if(!c.visits)c.visits=[];if(!c.ceph)c.ceph={};
     if(c.clinic===undefined)c.clinic='';if(c.opg===undefined)c.opg='';if(c.peri===undefined)c.peri='';
-    if(c.age===undefined)c.age='';if(c.gender===undefined)c.gender='';
+    if(c.age===undefined)c.age=''; if(!c.age&&c.dob){var _b=new Date(c.dob),_t=new Date();if(!isNaN(_b)){var _a=_t.getFullYear()-_b.getFullYear();if(_t.getMonth()<_b.getMonth()||(_t.getMonth()===_b.getMonth()&&_t.getDate()<_b.getDate()))_a--;if(_a>=0)c.age=String(_a);}}if(c.gender===undefined)c.gender='';
     if(c.referral===undefined)c.referral='';if(c.alerts===undefined)c.alerts='';
     if(!c.plan)c.plan={};if(!c.retainer)c.retainer={};if(!c.emergencies)c.emergencies=[];if(!c.diag)c.diag={};if(!c.bonding)c.bonding={date:'',upper:[],lower:[],failures:[]};if(!c.bonding.failures)c.bonding.failures=[];
   });
@@ -5313,8 +5313,7 @@ function renderWizard(){
     h+=wzField('name','اسم المريض *',d.name,'text','الاسم')
       +wzField('phone','رقم الموبايل',d.phone,'tel','01xxxxxxxxx')
       +'<label>النوع</label>'+wzChips('gender',['ذكر','أنثى'])
-      +'<div class="grid2"><div>'+wzField('dob','تاريخ الميلاد',d.dob,'date')+'</div>'
-      +'<div>'+wzField('age','السن (لو مفيش تاريخ ميلاد)',d.age,'number','سنة')+'</div></div>'
+      +wzField('age','السن',d.age,'number','15')
       +wzField('alerts','تنبيهات طبية مهمة',d.alerts,'text','حساسية، سكر، أدوية، أي حاجة لازم تتشاف على طول')
       +wzField('complaint','شكوى المريض الرئيسية',d.complaint,'text','مثال: أسناني اللي قدام طالعة لبره')
       +wzField('clinic','العيادة',d.clinic,'text','اسم العيادة (اختياري)')
@@ -5417,7 +5416,7 @@ function renderWizard(){
     h+='<h2 class="sec">ملخص خطة العلاج</h2>'
       +'<div class="planbox">'+esc(wzSummary(en)||'—')+'</div>'
       +wzReviewSection('المريض والصور',1,esc(d.name)+(d.phone?' • '+esc(d.phone):'')+(d.gender?' • '+esc(d.gender):'')
-        +(d.dob?' • '+esc(d.dob):d.age?' • '+esc(d.age):'')+(wz.photos.length?' • '+wz.photos.length+' صورة':''))
+        +(d.age?' • '+esc(d.age):'')+(wz.photos.length?' • '+wz.photos.length+' صورة':''))
       +wzReviewSection('علاقات الإطباق',2,esc([d.sagittal,d.division,d.severity,d.overjet!==''?'Overjet '+d.overjet+' مم':'',d.vertical,d.crossbite].filter(Boolean).join(' • ')))
       +wzReviewSection('التزاحم والفراغات',2,esc([
           d.crowdUType?'علوي '+d.crowdUType+' '+d.crowdUSev+' '+d.crowdUMm+' مم':'',
@@ -6176,8 +6175,6 @@ var I18N={
 'إلغاء ✕':'Cancel ✕',
 'إضافة سريعة':'Quick add',
 'إضافة سريعة من غير خطوات':'Quick add without steps',
-'تاريخ الميلاد':'Date of birth',
-'السن (لو مفيش تاريخ ميلاد)':'Age (if no date of birth)',
 'صور الحالة (اختياري)':'Case photos (optional)',
 'الصور بتتحفظ على الجهاز بعد حفظ الحالة.':'Photos are saved on this device after the case is saved.',
 'داخل الفم':'Intraoral',
