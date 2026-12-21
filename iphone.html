@@ -2464,9 +2464,10 @@ function subStatus(){
   var now=Date.now();
   if(VARIANT==='personal')return {state:'owner',daysLeft:Infinity};
   if(sub.owner&&VARIANT!=='customer')return {state:'owner',daysLeft:Infinity};
+  if(sub.lifetime)return {state:'lifetime',daysLeft:Infinity};
   if(sub.activatedUntil&&sub.activatedUntil>now)
     return {state:'active',daysLeft:Math.ceil((sub.activatedUntil-now)/86400000)};
-  var trialEnd=sub.firstInstall+14*86400000;
+  var trialEnd=sub.firstInstall+30*86400000;
   if(now<trialEnd)return {state:'trial',daysLeft:Math.ceil((trialEnd-now)/86400000)};
   return {state:'expired',daysLeft:0};
 }
@@ -2474,6 +2475,7 @@ function subHTML(forLock){
   var st=subStatus();
   var statusLine=
     st.state==='owner'?'<span class="badge b-green">نسخة المالك — مفعّلة على طول ✓</span>'
+    :st.state==='lifetime'?'<span class="badge b-green">مفعّل مدى الحياة ✓</span>'
     :st.state==='active'?'<span class="badge b-green">الاشتراك شغال — فاضل '+st.daysLeft+' يوم</span>'
     :st.state==='trial'?'<span class="badge b-amber">فترة تجريبية — فاضل '+st.daysLeft+' يوم</span>'
     :'<span class="badge b-red">الفترة التجريبية خلصت</span>';
@@ -2481,14 +2483,14 @@ function subHTML(forLock){
     ?'حوّل على إنستاباي: <b>'+esc(settings.instapay)+'</b>'
     :'حوّل على إنستاباي (العنوان هيتظبط من الإعدادات قبل البيع)';
   var contact=settings.whatsapp
-    ?'<div class="actions"><a class="btn-call" href="'+waLink(settings.whatsapp)+'?text='+encodeURIComponent('أهلًا، عايز أشترك في برنامج تقويمي Taqwimi')+'">كلمنا واتساب للاشتراك</a></div>'
+    ?'<div class="actions"><a class="btn-call" href="'+waLink(settings.whatsapp)+'?text='+encodeURIComponent('أهلًا، عايز أشتري برنامج تقويمي Taqwimi')+'">كلمنا واتساب للشراء</a></div>'
     :'';
   return '<div style="line-height:1.9">'+statusLine
-    +'<div class="pricebox"><div><b>400 ج</b>في الشهر</div><div class="hot"><b>4,000 ج</b>في السنة<br><span class="sub">وفّر 800 ج</span></div></div>'
-    +'<p class="sub" style="font-size:14.5px">للاشتراك: '+pay+'، وابعت صورة التحويل واتساب، وهنبعتلك كود تفعيل تدخّله هنا فيفتح البرنامج على طول. بياناتك محفوظة على موبايلك ومش هتضيع.</p>'
+    +'<div class="pricebox"><div class="hot"><b>3,000 ج</b>مرة واحدة — مدى الحياة</div></div>'
+    +'<p class="sub" style="font-size:14.5px">للشراء: '+pay+'، وابعت صورة التحويل واتساب، وهنبعتلك كود تفعيل تدخّله هنا فيفتح البرنامج على طول. بياناتك محفوظة على موبايلك ومش هتضيع.</p>'
     +contact
-    +'<label>كود التفعيل</label><input id="'+(forLock?'lockCode':'subCode')+'" placeholder="OT30-XXXXXX-XXXX" style="direction:ltr;text-align:center">'
-    +'<div class="actions"><button class="btn" onclick="activateCode(\''+(forLock?'lockCode':'subCode')+'\')">تفعيل الاشتراك</button></div>'
+    +'<label>كود التفعيل</label><input id="'+(forLock?'lockCode':'subCode')+'" placeholder="OT3650-XXXXXX-XXXX" style="direction:ltr;text-align:center">'
+    +'<div class="actions"><button class="btn" onclick="activateCode(\''+(forLock?'lockCode':'subCode')+'\')">تفعيل</button></div>'
     +'</div>';
 }
 function openSubscription(){
@@ -2502,10 +2504,10 @@ function activateCode(inputId){
   sub.usedCodes=sub.usedCodes||[];
   if(sub.usedCodes.indexOf(raw)>-1){toast('الكود ده اتستخدم قبل كده على الجهاز ده');return;}
   sub.usedCodes.push(raw);
-  var base=Math.max(Date.now(),sub.activatedUntil||0);
-  sub.activatedUntil=base+days*86400000;
+  if(days>=3650){sub.lifetime=true;sub.activatedUntil=0;}
+  else{var base=Math.max(Date.now(),sub.activatedUntil||0);sub.activatedUntil=base+days*86400000;}
   persistSub();
-  toast('اتفعّل الاشتراك '+days+' يوم ✓');
+  toast(days>=3650?'اتفعّل مدى الحياة ✓':'اتفعّل الاشتراك '+days+' يوم ✓');
   closeOverlay('subOverlay');
   checkSubscription();
   render();
@@ -2514,7 +2516,7 @@ function checkSubscription(){
   var st=subStatus();
   var warn=$('subWarn');
   if(st.state==='expired'){
-    $('lockBody').innerHTML='<p style="line-height:1.9">الفترة التجريبية خلصت. اشترك عشان تكمل استخدام البرنامج، وبيانات حالاتك محفوظة زي ما هي.</p>'+subHTML(true);
+    $('lockBody').innerHTML='<p style="line-height:1.9">الفترة التجريبية خلصت. اشتري عشان تكمل استخدام البرنامج، وبيانات حالاتك محفوظة زي ما هي.</p>'+subHTML(true);
     $('lockWrap').classList.add('open');syncScrollLock();
     if(warn)warn.innerHTML='';
   }else{
@@ -3118,14 +3120,14 @@ function welcomeAlert(){
   var subSt=(typeof subStatus==='function')?subStatus():{state:'owner',daysLeft:0};
   var trialLine;
   if(subSt.state==='trial')
-    trialLine=_t('تجربتك المجانية لمدة 14 يوم مفعّلة دلوقتي، وفاضل عليها '+subSt.daysLeft+' يوم. ضيف أول حالة وجرّب كل حاجة براحتك.',
-      'Your 14-day free trial is active, with '+subSt.daysLeft+' day(s) left. Add your first case and try everything.');
+    trialLine=_t('تجربتك المجانية لمدة شهر (30 يوم) مفعّلة دلوقتي، وفاضل عليها '+subSt.daysLeft+' يوم. ضيف أول حالة وجرّب كل حاجة براحتك.',
+      'Your 1-month (30-day) free trial is active, with '+subSt.daysLeft+' day(s) left. Add your first case and try everything.');
   else if(subSt.state==='active')
     trialLine=_t('اشتراكك مفعّل وفاضل عليه '+subSt.daysLeft+' يوم. ضيف حالاتك وتابع شغلك من مكان واحد.',
       'Your subscription is active, with '+subSt.daysLeft+' day(s) left. Add your cases and follow your work in one place.');
   else if(subSt.state==='expired')
-    trialLine=_t('الفترة التجريبية خلصت. جدّد الاشتراك من زرار «الاشتراك» عشان تكمل، وبياناتك محفوظة زي ما هي.',
-      'Your free trial has ended. Renew from the Subscription button to continue — your data is saved as it is.');
+    trialLine=_t('الفترة التجريبية خلصت. اشتري من زرار «الاشتراك» عشان تكمل، وبياناتك محفوظة زي ما هي.',
+      'Your free trial has ended. Buy from the Subscription button to continue — your data is saved as it is.');
   else
     trialLine=_t('نسختك مفعّلة على طول. ضيف أول حالة وابدأ تابع شغلك من مكان واحد.',
       'Your copy is always active. Add your first case and start following your work in one place.');
@@ -4124,8 +4126,8 @@ function goBackup(){
 function backupReminder(){
   var last=0,dismissed=0;
   try{last=+localStorage.getItem('taqwimiLastBackup')||0;dismissed=+localStorage.getItem('taqwimiBackupDismissed')||0;}catch(e){}
-  /* no backup nag during the 14-day trial / first open; only after it ends */
-  var trialEnd=((typeof sub!=='undefined'&&sub&&sub.firstInstall)?sub.firstInstall:Date.now())+14*86400000;
+  /* no backup nag during the 30-day trial / first open; only after it ends */
+  var trialEnd=((typeof sub!=='undefined'&&sub&&sub.firstInstall)?sub.firstInstall:Date.now())+30*86400000;
   if(Date.now()<trialEnd)return '';
   if(!cases.some(function(c){return !c.demo;}))return '';
   var days=last?Math.floor((Date.now()-last)/86400000):null;
@@ -5544,15 +5546,12 @@ function setSubPlanChoice(p){subPlanChoice=p;openSettings();}
 openSettings=function(){
   var st=subStatus();
   var trialStart=sub&&sub.firstInstall?new Date(sub.firstInstall):null;
-  var trialEnd=trialStart?new Date(sub.firstInstall+14*86400000):null;
+  var trialEnd=trialStart?new Date(sub.firstInstall+30*86400000):null;
   var fmtD=function(d){return d?d.toLocaleDateString(settings.lang==='en'?'en-GB':'ar-EG',
     {day:'numeric',month:'short',year:'numeric'}):'—';};
   var planName=VARIANT==='personal'||st.state==='owner'?'نسخة المالك — مفعّلة على طول'
-    :st.state==='active'?'اشتراك شغال':st.state==='trial'?'فترة تجريبية مجانية':'الفترة التجريبية خلصت';
-  var price=subPlanChoice==='yearly'?'4,000':'400';
-  var period=subPlanChoice==='yearly'?'في السنة':'في الشهر';
-  var waMsg=encodeURIComponent('أهلًا، عايز أشترك في برنامج تقويمي Taqwimi ('
-    +(subPlanChoice==='yearly'?'سنوي 4,000 ج':'شهري 400 ج')+')');
+    :st.state==='lifetime'?'مفعّل مدى الحياة':st.state==='active'?'اشتراك شغال':st.state==='trial'?'فترة تجريبية مجانية':'الفترة التجريبية خلصت';
+  var waMsg=encodeURIComponent('أهلًا، عايز أشتري برنامج تقويمي Taqwimi (3,000 ج مرة واحدة — مدى الحياة)');
   var sheet=$('settingsOverlay').querySelector('.sheet');
   sheet.innerHTML='<h2>الإعدادات</h2>'
     +accSection('العيادة والخطة والتخزين',
@@ -5572,11 +5571,10 @@ openSettings=function(){
     +accSection('الاشتراك والدفع',
       '<div class="sub">الخطة الحالية: <b>'+planName+'</b>'
       +(st.daysLeft!==Infinity?' — فاضل '+st.daysLeft+' يوم':'')+'</div>'
-      +chipRow([['monthly','شهري'],['yearly','سنوي — وفّر 800 ج']],subPlanChoice,'setSubPlanChoice')
-      +'<div class="pricebox"><div><b>'+price+' ج</b>'+period+'</div></div>'
+      +'<div class="pricebox"><div class="hot"><b>3,000 ج</b>مرة واحدة — مدى الحياة</div></div>'
       +field('setInstapay','عنوان إنستاباي لاستقبال الاشتراكات',settings.instapay||'','text','name@instapay')
       +field('setWhatsapp','رقم واتساب التواصل للاشتراك',settings.whatsapp||'','tel','01xxxxxxxxx')
-      +'<p class="sub">للاشتراك: حوّل على إنستاباي <b>'+esc(settings.instapay||'')+'</b> وابعت صورة التحويل واتساب، وهيوصلك كود تفعيل تدخّله في شاشة الاشتراك.</p>'
+      +'<p class="sub">للشراء: حوّل على إنستاباي <b>'+esc(settings.instapay||'')+'</b> وابعت صورة التحويل واتساب، وهيوصلك كود تفعيل تدخّله في شاشة الاشتراك.</p>'
       +'<div class="actions">'
       +(settings.whatsapp?'<a class="btn-call" href="'+waLink(settings.whatsapp)+'?text='+waMsg+'">ادفع وكلمنا واتساب</a>':'')
       +'<button class="btn2" onclick="openSubscription()">شاشة الاشتراك وكود التفعيل</button></div>')
@@ -5859,11 +5857,11 @@ var I18N={
 'مدة الميعاد الافتراضية (دقيقة)':'Default appointment duration (minutes)',
 'دليل الاستخدام وفحص البيانات':'User guide & data check','السبت - الخميس':'Saturday - Thursday','4 - 10 مساءً':'4 - 10 PM',
 'نسخة المالك — مفعّلة على طول ✓':'Owner version — permanently activated ✓','فترة تجريبية — فاضل':'Free trial —','يوم':'days',
-'الفترة التجريبية خلصت':'Free trial ended','في الشهر':'per month','في السنة':'per year','وفّر 800 ج':'Save 800 EGP',
+'الفترة التجريبية خلصت':'Free trial ended','مرة واحدة — مدى الحياة':'one-time — lifetime','مفعّل مدى الحياة ✓':'Activated for life ✓','مفعّل مدى الحياة':'Lifetime activated','كلمنا واتساب للشراء':'Message us on WhatsApp to buy','للشراء:':'To buy:','تفعيل':'Activate',
 'حوّل على إنستاباي:':'Transfer via InstaPay:','حوّل على إنستاباي (العنوان هيتظبط من الإعدادات قبل البيع)':'Transfer via InstaPay (address set in Settings before sale)',
 'للاشتراك:':'To subscribe:','وابعت صورة التحويل واتساب، وهنبعتلك كود تفعيل تدخّله هنا فيفتح البرنامج على طول. بياناتك محفوظة على موبايلك ومش هتضيع.':'Send the transfer screenshot on WhatsApp and we will send you an activation code to enter here; the app unlocks immediately. Your data stays on your phone and will not be lost.',
 'كلمنا واتساب للاشتراك':'Message us on WhatsApp to subscribe','كود التفعيل':'Activation code',
-'الفترة التجريبية خلصت. اشترك عشان تكمل استخدام البرنامج، وبيانات حالاتك محفوظة زي ما هي.':'Your free trial has ended. Subscribe to keep using the app; your case data is safely preserved.',
+'الفترة التجريبية خلصت. اشتري عشان تكمل استخدام البرنامج، وبيانات حالاتك محفوظة زي ما هي.':'Your free trial has ended. Subscribe to keep using the app; your case data is safely preserved.',
 'الكود ده مش سليم، اتأكد منه وحاول تاني':'That code is not valid, check it and try again','الكود ده اتستخدم قبل كده على الجهاز ده':'That code was already used on this device',
 'اتفعّل الاشتراك':'Subscription activated for','حالة':'Case','سنة':'year','شهر':'month','النوع':'Gender','نوع الطلب':'Order type',
 'اكتب القياسات من تحليلك انت للأشعة، والبرنامج هيعلّم على اللي بره الطبيعي. ANB بيتحسب لوحده من SNA ناقص SNB.':'Enter measurements from your own X-ray analysis; the app flags values outside normal. ANB is calculated automatically from SNA minus SNB.',
@@ -6421,10 +6419,7 @@ var I18N={
 'البيانات محفوظة على الجهاز ده بس. الصور والملاحظات الصوتية في قاعدة بيانات الجهاز ومش داخلة في الرقم ده.':'Data is stored on this device only. Photos and voice notes live in the device database and are not included in this figure.',
 'إدارة عياداتك':'Manage your clinics',
 'شهري':'Monthly',
-'سنوي — وفّر 800 ج':'Yearly — save 800 EGP',
-'في السنة':'per year',
-'في الشهر':'per month',
-'للاشتراك: حوّل على إنستاباي':'To subscribe: transfer via InstaPay to',
+'للشراء: حوّل على إنستاباي':'To buy: transfer via InstaPay to',
 'وابعت صورة التحويل واتساب، وهيوصلك كود تفعيل تدخّله في شاشة الاشتراك.':'and send the transfer screenshot on WhatsApp; you will receive an activation code to enter on the subscription screen.',
 'ادفع وكلمنا واتساب':'Pay & message us on WhatsApp',
 'شاشة الاشتراك وكود التفعيل':'Subscription & activation code',
